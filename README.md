@@ -1,182 +1,78 @@
-# How do I submit patches to Android Common Kernels
+# Linux 5.4.302 kernel for Motorola Edge 20 (berlin)
 
-1. BEST: Make all of your changes to upstream Linux. If appropriate, backport to the stable releases.
-   These patches will be merged automatically in the corresponding common kernels. If the patch is already
-   in upstream Linux, post a backport of the patch that conforms to the patch requirements below.
+Kernel source tree for the unofficial Droidian (Debian / Phosh / Halium 13) A/B dual-boot port on the Motorola Edge 20 (`berlin`, model `XT2143-1`, Qualcomm SM7325 / Snapdragon 778G).
 
-2. LESS GOOD: Develop your patches out-of-tree (from an upstream Linux point-of-view). Unless these are
-   fixing an Android-specific bug, these are very unlikely to be accepted unless they have been
-   coordinated with kernel-team@android.com. If you want to proceed, post a patch that conforms to the
-   patch requirements below.
+Kernel version: `5.4.302-moto+`
 
-# Common Kernel patch requirements
+Userspace scripts, initramfs helpers, systemd units, and overlays live in [droidian-adaptation-berlin](https://github.com/TaZ1kS/droidian-adaptation-berlin).
 
-- All patches must conform to the Linux kernel coding standards and pass `script/checkpatch.pl`
-- Patches shall not break gki_defconfig or allmodconfig builds for arm, arm64, x86, x86_64 architectures
-(see  https://source.android.com/setup/build/building-kernels)
-- If the patch is not merged from an upstream branch, the subject must be tagged with the type of patch:
-`UPSTREAM:`, `BACKPORT:`, `FROMGIT:`, `FROMLIST:`, or `ANDROID:`.
-- All patches must have a `Change-Id:` tag (see https://gerrit-review.googlesource.com/Documentation/user-changeid.html)
-- If an Android bug has been assigned, there must be a `Bug:` tag.
-- All patches must have a `Signed-off-by:` tag by the author and the submitter
+## Building & GPLv2 Info
 
-Additional requirements are listed below based on patch type
+- Branch: `berlin`
+- Release tag: `v35`
+- Defconfig: `arch/arm64/configs/droidian_berlin_defconfig`
+- Full `.config` snapshot: `configs/berlin.config` in `droidian-adaptation-berlin`
+- Toolchain: AOSP Clang `r596125` (`clang 22.0.2`, `LLD 22.0.2`, build `15071444`, LLVM commit `de03d430485c884861198b25459851f429cbdbad`)
+- Toolchain source: `https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/`
+- Build script: `build.sh`
 
-## Requirements for backports from mainline Linux: `UPSTREAM:`, `BACKPORT:`
+### Using build.sh
 
-- If the patch is a cherry-pick from Linux mainline with no changes at all
-    - tag the patch subject with `UPSTREAM:`.
-    - add upstream commit information with a `(cherry-picked from ...)` line
-    - Example:
-        - if the upstream commit message is
-```
-        important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
-        - then Joe Smith would upload the patch for the common kernel as
-```
-        UPSTREAM: important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry-picked from c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+```sh
+export TOOLCHAIN_DIR=/path/to/clang-r596125
+export OUT_DIR="$PWD/out"
+./build.sh
 ```
 
-- If the patch requires any changes from the upstream version, tag the patch with `BACKPORT:`
-instead of `UPSTREAM:`.
-    - use the same tags as `UPSTREAM:`
-    - add comments about the changes under the `(cherry-picked from ...)` line
-    - Example:
-```
-        BACKPORT: important patch from upstream
+Supported environment variables:
+- `ARCH` (default: `arm64`)
+- `SUBARCH` (default: `arm64`)
+- `DEFCONFIG` (default: `droidian_berlin_defconfig`)
+- `OUT_DIR` (default: `./out`)
+- `TOOLCHAIN_DIR` (optional; `bin/` is prepended to `PATH`)
+- `LLVM` (default: `1`)
+- `CC` (default: `clang`)
+- `CROSS_COMPILE` / `CROSS_COMPILE_ARM32` (optional)
+- `JOBS` (default: `nproc`)
+- `TARGETS` (default: `Image modules`)
 
-        This is the detailed description of the important patch
+Config and header checks without a full compile:
 
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        (cherry-picked from c31e73121f4c1ec41143423ac6ce3ce6dafdcec1)
-        [ Resolved minor conflict in drivers/foo/bar.c ]
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
-
-## Requirements for other backports: `FROMGIT:`, `FROMLIST:`,
-
-- If the patch has been merged into an upstream maintainer tree, but has not yet
-been merged into Linux mainline
-    - tag the patch subject with `FROMGIT:`
-    - add info on where the patch came from as `(cherry picked from commit <sha1> <repo> <branch>)`. This
-must be a stable maintainer branch (not rebased, so don't use `linux-next` for example).
-    - if changes were required, use `BACKPORT: FROMGIT:`
-    - Example:
-        - if the commit message in the maintainer tree is
-```
-        important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-```
-        - then Joe Smith would upload the patch for the common kernel as
-```
-        FROMGIT: important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        (cherry picked from commit 878a2fd9de10b03d11d2f622250285c7e63deace
-         https://git.kernel.org/pub/scm/linux/kernel/git/foo/bar.git test-branch)
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+```sh
+./build.sh --config-only
+./build.sh --prepare-only
 ```
 
+### Direct make command
 
-- If the patch has been submitted to LKML, but not accepted into any maintainer tree
-    - tag the patch subject with `FROMLIST:`
-    - add a `Link:` tag with a link to the submittal on lore.kernel.org
-    - if changes were required, use `BACKPORT: FROMLIST:`
-    - Example:
-```
-        FROMLIST: important patch from upstream
-
-        This is the detailed description of the important patch
-
-        Signed-off-by: Fred Jones <fred.jones@foo.org>
-
-        Bug: 135791357
-        Link: https://lore.kernel.org/lkml/20190619171517.GA17557@someone.com/
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
+```sh
+export PATH="/path/to/clang-r596125/bin:$PATH"
+make O="$PWD/out" ARCH=arm64 SUBARCH=arm64 LLVM=1 CC=clang droidian_berlin_defconfig
+make O="$PWD/out" ARCH=arm64 SUBARCH=arm64 LLVM=1 CC=clang -j"$(nproc)" Image modules
 ```
 
-## Requirements for Android-specific patches: `ANDROID:`
+## Downloads
 
-- If the patch is fixing a bug to Android-specific code
-    - tag the patch subject with `ANDROID:`
-    - add a `Fixes:` tag that cites the patch with the bug
-    - Example:
-```
-        ANDROID: fix android-specific bug in foobar.c
+- Kernel releases: `https://github.com/TaZ1kS/droidian-kernel-berlin/releases`
+- Adaptation releases: `https://github.com/TaZ1kS/droidian-adaptation-berlin/releases`
+- XDA thread: `https://xdaforums.com/t/unoffical-wip-droidian-early-bring-up.4813151/`
 
-        This is the detailed description of the important fix
+## Support & Issues
 
-        Fixes: 1234abcd2468 ("foobar: add cool feature")
-        Change-Id: I4caaaa566ea080fa148c5e768bb1a0b6f7201c01
-        Signed-off-by: Joe Smith <joe.smith@foo.org>
-```
+- XDA thread: `https://xdaforums.com/t/unoffical-wip-droidian-early-bring-up.4813151/`
+- Kernel issues: `https://github.com/TaZ1kS/droidian-kernel-berlin/issues`
+- Adaptation issues: `https://github.com/TaZ1kS/droidian-adaptation-berlin/issues`
 
-- If the patch is a new feature
-    - tag the patch subject with `ANDROID:`
-    - add a `Bug:` tag with the Android bug (required for android-specific features)
+Attach `dmesg` or `journalctl` output when reporting bugs.
 
-# Vibrator driver for HHG device
-## How to merge the driver into kernel source tree
+## Credits
 
- 1. Copy \${this_project}/drivers/hid/hid-aksys.c into \${your_kernel_root}/drivers/hid/
+- Linux kernel contributors
+- Motorola Mobility / Lenovo for the SM7325 kernel base
+- Qualcomm Innovation Center / Code Aurora Forum
+- LineageOS (`LineageOS/android_kernel_motorola_sm7325`) maintainers and contributors, including Nolen Johnson, Andrew Hexen, Tashfin Shakeer Rhythm, and Wiktor Jozwiak
+- Droidian Project and Halium developers
 
- 2. Compare and merge \${this_project}/drivers/hid/hid-ids.h into \${your_kernel_root}/drivers/hid/hid-ids.h :
- Add the following code before the last line of this file
+## License
 
-    ```c
-		#define USB_VENDER_ID_QUALCOMM  0x0a12
-		#define USB_VENDER_ID_TEMP_HHG_AKSY 0x1234
-		#define USB_PRODUCT_ID_AKSYS_HHG  0x1000
-    ```
-
- 3. Merge \${this_project}/drivers/hid/Kconfig into \${your_kernel_root}/drivers/hid/Kconfig :
-Add the following code before the last line of this file
-
-		config HID_AKSYS_QRD
-    		tristate "AKSys gamepad USB adapter support"
-    		depends on HID
-    		---help---
-    		Support for AKSys gamepad USB adapter
-
-    	config AKSYS_QRD_FF
-    		bool "AKSys gamepad USB adapter force feedback support"
-    		depends on HID_AKSYS_QRD
-    		select INPUT_FF_MEMLESS
-    		---help---
-    		Say Y here if you have a AKSys gamepad USB adapter and want to
-    		enable force feedback support for it.
-    		
- 4. Merge \${this_project}/drivers/hid/Makefile into \${your_kernel_root}/drivers/hid/Makefile :
- Add the following code at the end of this file
-
-		obj-$(CONFIG_HID_AKSYS_QRD)	+= hid-aksys.o
-		
- 5. Modify your kernel's default build configuration file. Add the following two lines:
-
-        CONFIG_HID_AKSYS_QRD=m
-        CONFIG_AKSYS_QRD_FF=y
+This kernel tree is distributed under the GNU General Public License v2.0. See `COPYING`, `LICENSE`, and `LICENSES/preferred/GPL-2.0`. Individual drivers and subsystems keep their upstream license headers as marked in source files.
